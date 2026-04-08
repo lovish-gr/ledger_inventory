@@ -1,0 +1,12 @@
+# Google Gemini 2.0 SDK
+google-genai==0.3.0
+
+# Image Processing
+Pillow==10.2.0
+
+# Database Connection
+mysql-connector-python==8.3.0
+
+# Fuzzy String Matching (For Company & Product Sync)
+thefuzz==0.22.1
+Levenshtein==0.25.0

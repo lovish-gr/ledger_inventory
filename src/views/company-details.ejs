@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>
+        <%= companyName %> | Statement
+    </title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+
+<body class="bg-[#FBFBFD] text-slate-900 font-sans p-4 md:p-12">
+
+    <div class="max-w-5xl mx-auto" id="statementBody">
+        <nav class="flex justify-between items-center mb-8 no-print">
+            <a href="/" class="text-indigo-600 font-bold"><i class="fa fa-arrow-left mr-2"></i> Dashboard</a>
+            <div class="flex gap-4">
+                <input type="text" id="ledgerSearch" onkeyup="searchLedger()" placeholder="Search..."
+                    class="border p-2 rounded-xl text-sm">
+                <button onclick="generatePDF()"
+                    class="bg-indigo-600 text-white px-6 py-2 rounded-xl font-bold text-sm shadow-lg">
+                    <i class="fa fa-file-pdf mr-2"></i> Download PDF
+                </button>
+            </div>
+        </nav>
+
+        <div class="bg-slate-900 rounded-[2.5rem] p-10 mb-10 text-white shadow-2xl relative overflow-hidden">
+            <div class="relative z-10">
+                <h1 class="text-4xl font-black mb-10">
+                    <%= companyName %>
+                </h1>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-white/5 p-6 rounded-3xl border border-white/10">
+                        <p class="text-slate-400 text-[10px] font-black uppercase tracking-widest mb-1">Total Invoiced
+                        </p>
+                        <h2 class="text-3xl font-black">
+                            <%= stats.total %>
+                        </h2>
+                    </div>
+
+                    <div class="bg-green-500/10 p-6 rounded-3xl border border-green-500/20">
+                        <p class="text-green-400 text-[10px] font-black uppercase tracking-widest mb-1">Total Paid</p>
+
+                        <form action="/update-company-payment" method="POST" class="flex items-center gap-3 no-print">
+                            <input type="hidden" name="companyId" value="<%= companyId %>">
+                            <input type="number" name="paidAmount" value="<%= manualPaid %>"
+                                class="bg-transparent text-3xl font-black text-green-400 border-b-2 border-green-500/30 outline-none w-full focus:border-green-400 transition-all">
+                            <button type="submit" class="text-green-400 hover:scale-110 transition-transform">
+                                <i class="fa fa-save text-xl"></i>
+                            </button>
+                        </form>
+
+                        <h2 class="hidden print-only-text text-3xl font-black text-green-400">
+                            <%= stats.paid %>
+                        </h2>
+                    </div>
+                    <style>
+                        /* On screen: hide the print-only text */
+                        .print-only-text {
+                            display: none;
+                        }
+
+                        /* When generating PDF: hide the form and show the text */
+                        @media print {
+                            .no-print {
+                                display: none !important;
+                            }
+
+                            .print-only-text {
+                                display: block !important;
+                            }
+                        }
+                    </style>
+
+                    <div class="bg-red-500/10 p-6 rounded-3xl border border-red-500/20">
+                        <p class="text-red-400 text-[10px] font-black uppercase tracking-widest mb-1">Pending Balance
+                        </p>
+                        <h2 class="text-3xl font-black text-red-400">
+                            <%= stats.balance %>
+                        </h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-[2.5rem] shadow-sm border border-slate-100 overflow-hidden">
+            <table class="w-full text-left">
+                <thead class="bg-slate-50 border-b">
+                    <tr>
+                        <th class="px-8 py-5 text-[10px] font-black text-slate-400 uppercase">Date</th>
+                        <th class="px-8 py-5 text-[10px] font-black text-slate-400 uppercase">Amount</th>
+                        <th class="px-8 py-5 text-[10px] font-black text-slate-400 uppercase text-right">Receipt Image
+                        </th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-50">
+                    <% receipts.forEach(r=> { %>
+                        <tr>
+                            <td class="px-8 py-6 font-bold text-slate-600">
+                                <%= r.fmtDate %>
+                            </td>
+                            <td class="px-8 py-6 font-black text-indigo-600">₹<%=
+                                    parseFloat(r.amount).toLocaleString('en-IN') %>
+                            </td>
+                            <td class="px-8 py-6 text-right">
+                                <% if(r.imageUrl) { %>
+                                    <a href="<%= r.imageUrl %>" target="_blank"
+                                        class="inline-block w-12 h-12 rounded-xl border border-slate-100">
+                                        <img src="<%= r.imageUrl %>" class="w-full h-full object-cover">
+                                    </a>
+                                    <% } %>
+                            </td>
+                        </tr>
+                        <% }) %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        function searchLedger() {
+            const val = document.getElementById('ledgerSearch').value.toLowerCase();
+            document.querySelectorAll('.ledger-row').forEach(row => {
+                row.style.display = row.innerText.toLowerCase().includes(val) ? "" : "none";
+            });
+        }
+
+        function generatePDF() {
+            const element = document.getElementById('statementBody');
+
+            // 1. Prepare UI for Capture
+            const noPrintElements = document.querySelectorAll('.no-print');
+            const printOnlyElements = document.querySelectorAll('.print-only-text');
+
+            noPrintElements.forEach(el => el.style.setProperty('display', 'none', 'important'));
+            printOnlyElements.forEach(el => el.style.setProperty('display', 'block', 'important'));
+
+            const opt = {
+                margin: 0.5,
+                filename: '<%= companyName %>_Statement.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true, letterRendering: true },
+                jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                // 2. Restore UI for Screen
+                noPrintElements.forEach(el => el.style.display = '');
+                printOnlyElements.forEach(el => el.style.display = 'none');
+            });
+        }
+    </script>
+</body>
+
+</html>
